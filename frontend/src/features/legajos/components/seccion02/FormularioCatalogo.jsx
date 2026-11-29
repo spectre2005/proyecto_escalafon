@@ -14,7 +14,7 @@ function inicial(catalogo, registro, contexto) {
   return {
     unidades: { nombre: r.nombre || contexto.texto || '', tipo: r.tipo || 'unidad', unidad_padre_id: r.unidad_padre_id || '' },
     puestos: { nombre: r.nombre || contexto.texto || '', tipo_personal: r.tipo_personal || contexto.tipoPersonal || '', unidad_organica_id: r.unidad_organica_id ?? contexto.unidadId ?? '',
-      grupo_ocupacional: r.grupo_ocupacional || '', es_cargo_confianza: !!r.es_cargo_confianza, obligado_djbr: r.obligado_djbr ?? null, exige_colegiatura: r.exige_colegiatura ?? null, tiene_periodo_prueba: r.tiene_periodo_prueba ?? null },
+      grupo_ocupacional: r.grupo_ocupacional || contexto.grupo || '', es_cargo_confianza: !!r.es_cargo_confianza, obligado_djbr: r.obligado_djbr ?? null, exige_colegiatura: r.exige_colegiatura ?? null, tiene_periodo_prueba: r.tiene_periodo_prueba ?? null },
     modalidades: { nombre: r.nombre || contexto.texto || '', regimen_laboral: r.regimen_laboral || contexto.regimen || '', tipo_personal: r.tipo_personal ?? contexto.tipoPersonal ?? '',
       regimen_normativo_id: r.regimen_normativo_id || '', tiene_periodo_prueba: r.tiene_periodo_prueba ?? null, exige_fin_previsto: !!r.exige_fin_previsto },
     procesos: { nombre: r.nombre || contexto.texto || '' },

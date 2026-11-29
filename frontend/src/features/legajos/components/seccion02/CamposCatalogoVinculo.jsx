@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { aplicarModalidad, aplicarPuesto, CON_PROCESO, modalidadElegida, modalidadesDe, normalizar, notaCompletado, opcionesUnidad, procesosDe, puestosDe } from '../../config/catalogosVinculo'
-import { sugerenciasPuesto } from '../../config/puestosSugeridos'
+import { denominacionesQuitadas, sugerenciasPuesto } from '../../config/puestosSugeridos'
 import Campo from '../seccion01/Campo'
 import { hoy } from '../seccion01/useGuardar'
 
@@ -44,9 +44,10 @@ export function CampoPuestoCatalogo({ draft, poner, errors, opciones, tipoPerson
   const catalogo = puestosDe((opciones?.puestos || []).filter(p => p.activo !== false || p.id === draft.puesto_id), tipoPersonal, unidad)
   const deUnidad = catalogo.filter(p => unidad && p.unidad_organica_id === unidad)
   const generales = catalogo.filter(p => !p.unidad_organica_id)
-  // Una denominación sugerida se oculta solo si el mismo puesto se ofrece en la lista (de esta unidad o general), sin
-  // distinguir mayúsculas ni tildes; un puesto de otra unidad no la reemplaza.
+  // Una denominación sugerida se oculta si el mismo puesto se ofrece en la lista (de esta unidad o general), sin
+  // distinguir mayúsculas ni tildes, o si la institución la quitó en Configuración; un puesto de otra unidad no la reemplaza.
   const enCatalogo = new Set([...deUnidad, ...generales].map(p => normalizar(p.nombre)))
+  denominacionesQuitadas(opciones?.puestos, tipoPersonal).forEach(nombre => enCatalogo.add(nombre))
   const sugeridos = sugerenciasPuesto(tipoPersonal).filter(texto => !enCatalogo.has(normalizar(texto)))
   // Un puesto ya registrado que no está en las listas (escrito a mano o de otra unidad) se conserva como opción.
   const enLista = [...deUnidad, ...generales].some(p => p.id === draft.puesto_id)

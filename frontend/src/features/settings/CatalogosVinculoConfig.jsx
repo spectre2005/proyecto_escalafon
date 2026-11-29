@@ -7,11 +7,12 @@ import PanelCatalogo from '../legajos/components/seccion02/PanelCatalogo'
 import { NOMBRES_CATALOGO, normalizar, rutaUnidad } from '../legajos/config/catalogosVinculo'
 import { gruposOcupacionales, regimenesLaborales } from '../legajos/config/seccion02'
 import { useLiveQuery } from '../../shared/queries/useLiveQuery'
+import { SIN_GRUPO, filtrarPuestos, filtrarUnidades, gruposDeUnidad } from './catalogosFiltro'
 
-// Oculto por ahora (decisión del 18/11/2026): no se muestra en Configuración. Para volver a mostrarlo, agrégalo a las
-// secciones de SettingsPage.jsx. Los endpoints del backend (/catalogos-vinculo) siguen activos.
 // Catálogos del vínculo en Configuración: lo que se crea desde el registro de personal también se revisa, corrige y
 // desactiva aquí. Nada se borra: un elemento desactivado deja de ofrecerse, pero los vínculos ya registrados lo conservan.
+// Con `catalogos` se muestra solo una parte: SettingsPage.jsx usa los paneles «Unidades orgánicas» y «Puestos»; el resto
+// de pestañas (tipos, modalidades, procesos y niveles) sigue sin mostrarse (decisión del 18/11/2026).
 
 const PESTANAS = [
   { id: 'unidades', titulo: 'Unidades orgánicas' },
@@ -25,6 +26,14 @@ const tiposPersonal = { docente: 'Docente', administrativo: 'Administrativo' }
 const colorRegimen = { carrera: 'bg-emerald-50 text-emerald-800', plazo_determinado: 'bg-sky-50 text-sky-800', designado: 'bg-amber-50 text-amber-800' }
 const boton = 'rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50'
 const sino = valor => valor === true ? 'Sí' : valor === false ? 'No' : '—'
+const filtroSelect = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-teal-600'
+const nombreGrupo = { ...gruposOcupacionales, [SIN_GRUPO]: 'Sin grupo' }
+
+// «Profesional 2 · Técnico 1»: los puestos activos de la unidad por grupo ocupacional.
+function resumenGrupos(puestos, unidadId) {
+  const cuenta = gruposDeUnidad(puestos, unidadId)
+  return Object.keys(nombreGrupo).filter(clave => cuenta[clave]).map(clave => `${nombreGrupo[clave]} ${cuenta[clave]}`).join(' · ') || 'Sin puestos'
+}
 
 // Posición de un nivel en su escala (ley y grupo), contando solo los activos: «1 de 6 · ingreso».
 function posicionNivel(niveles, item) {
@@ -44,6 +53,7 @@ function columnas(catalogo, datos) {
     unidades: [
       ['Tipo', item => datos.tipos_unidad?.[item.tipo] || item.tipo],
       ['Depende de', item => rutaUnidad(datos.unidades, item.unidad_padre_id).join(' › ') || '—'],
+      ['Puestos por grupo', item => resumenGrupos(datos.puestos, item.id)],
     ],
     puestos: [
       ['Personal', item => tiposPersonal[item.tipo_personal]],
@@ -72,12 +82,16 @@ function columnas(catalogo, datos) {
   }[catalogo]
 }
 
-export default function CatalogosVinculoConfig() {
+const DESCRIPCION = 'Lo que se elige al registrar personal y en la sección 02. Lo creado desde el registro aparece aquí. Nada se elimina: se desactiva y los vínculos ya registrados conservan su valor.'
+
+export default function CatalogosVinculoConfig({ catalogos = PESTANAS.map(item => item.id), titulo = 'Catálogos del vínculo', descripcion = DESCRIPCION }) {
   const consulta = useLiveQuery('/catalogos-vinculo')
   const datos = consulta.data?.data
   const puedeEditar = usePuede('catalogos.gestionar')
-  const [pestana, setPestana] = useState('unidades')
+  const pestanas = PESTANAS.filter(item => catalogos.includes(item.id))
+  const [pestana, setPestana] = useState(pestanas[0].id)
   const [busqueda, setBusqueda] = useState('')
+  const [filtros, setFiltros] = useState({})
   const [verInactivos, setVerInactivos] = useState(false)
   const [formulario, setFormulario] = useState(null)
   const [aviso, setAviso] = useState('')
@@ -87,8 +101,11 @@ export default function CatalogosVinculoConfig() {
   // Los niveles se identifican por su sigla (no tienen nombre).
   const texto = item => pestana === 'niveles' ? item.codigo : item.nombre
   const buscado = normalizar(busqueda)
-  const lista = (datos?.[pestana] || [])
-    .filter(item => (verInactivos || item.activo !== false) && (!buscado || normalizar(`${texto(item)} ${item.codigo}`).includes(buscado)))
+  const filtrar = filtro => event => setFiltros(actual => ({ ...actual, [filtro]: event.target.value }))
+  const filtrados = pestana === 'puestos' ? filtrarPuestos(datos?.puestos, { busqueda, verInactivos, ...filtros })
+    : pestana === 'unidades' ? filtrarUnidades(datos?.unidades, datos?.puestos, { busqueda, verInactivos, ...filtros })
+      : (datos?.[pestana] || []).filter(item => (verInactivos || item.activo !== false) && (!buscado || normalizar(`${texto(item)} ${item.codigo}`).includes(buscado)))
+  const lista = [...filtrados]
     .sort((a, b) => (a.activo === false) - (b.activo === false) || (pestana === 'niveles'
       ? `${a.regimen_normativo_id}${a.grupo_ocupacional}`.localeCompare(`${b.regimen_normativo_id}${b.grupo_ocupacional}`) || a.orden - b.orden
       : texto(a).localeCompare(texto(b), 'es')))
@@ -98,6 +115,7 @@ export default function CatalogosVinculoConfig() {
     setPestana(id)
     setFormulario(null)
     setBusqueda('')
+    setFiltros({})
     setAviso('')
     setError('')
   }
@@ -116,21 +134,21 @@ export default function CatalogosVinculoConfig() {
     }
   }
 
-  return <section aria-label="Catálogos del vínculo" className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+  return <section aria-label={titulo} className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h2 className="font-semibold text-slate-800">Catálogos del vínculo</h2>
-        <p className="mt-2 max-w-2xl text-sm text-slate-500">Lo que se elige al registrar personal y en la sección 02. Lo creado desde el registro aparece aquí. Nada se elimina: se desactiva y los vínculos ya registrados conservan su valor.</p>
+        <h2 className="font-semibold text-slate-800">{titulo}</h2>
+        <p className="mt-2 max-w-2xl text-sm text-slate-500">{descripcion}</p>
       </div>
       {puedeEditar && !formulario && pestana !== 'tipos_vinculo' && <button type="button" onClick={() => setFormulario({ registro: null })} className="rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white">+ {nombres.nuevo}</button>}
     </div>
 
-    <div role="tablist" aria-label="Catálogo" className="mt-6 flex flex-wrap gap-2">
-      {PESTANAS.map(item => <button key={item.id} id={`catalogo-${item.id}`} type="button" role="tab" aria-selected={pestana === item.id} onClick={() => cambiarPestana(item.id)}
+    {pestanas.length > 1 && <div role="tablist" aria-label="Catálogo" className="mt-6 flex flex-wrap gap-2">
+      {pestanas.map(item => <button key={item.id} id={`catalogo-${item.id}`} type="button" role="tab" aria-selected={pestana === item.id} onClick={() => cambiarPestana(item.id)}
         className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${pestana === item.id ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>
         {item.titulo}{datos && <span className={`ml-1.5 tabular-nums ${pestana === item.id ? 'text-teal-100' : 'text-slate-400'}`}>{datos[item.id].filter(e => e.activo !== false).length}</span>}
       </button>)}
-    </div>
+    </div>}
 
     {pestana === 'niveles' && <div role="note" className="mt-4 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
       <p className="max-w-3xl">Escala de niveles del personal administrativo por ley y grupo ocupacional, del nivel de ingreso al máximo. Debe coincidir con la resolución de cada servidor y con el PAP de la entidad. CAS (D.L. 1057) no tiene nivel de carrera. Una ley sin escala registrada deja el campo vacío al registrar personal.</p>
@@ -157,6 +175,27 @@ export default function CatalogosVinculoConfig() {
         <input type="search" value={busqueda} onChange={event => setBusqueda(event.target.value)} placeholder="Buscar por nombre o código"
           className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-teal-600" />
       </label>
+      {datos && (pestana === 'puestos' || pestana === 'unidades') && <div className="flex flex-wrap items-center gap-2">
+        {/* El grupo es del puesto; en unidades muestra las que tienen puestos activos de ese grupo. */}
+        <label><span className="sr-only">Grupo ocupacional</span><select className={filtroSelect} value={filtros.grupo || ''} onChange={filtrar('grupo')}>
+          <option value="">Todos los grupos</option>
+          {Object.entries(nombreGrupo).map(([valor, nombre]) => <option key={valor} value={valor}>{nombre}</option>)}
+        </select></label>
+        {pestana === 'puestos' && <>
+          <label><span className="sr-only">Tipo de personal</span><select className={filtroSelect} value={filtros.tipoPersonal || ''} onChange={filtrar('tipoPersonal')}>
+            <option value="">Todo el personal</option>
+            {Object.entries(tiposPersonal).map(([valor, nombre]) => <option key={valor} value={valor}>{nombre}</option>)}
+          </select></label>
+          <label><span className="sr-only">Unidad orgánica</span><select className={`${filtroSelect} max-w-56`} value={filtros.unidad || ''} onChange={filtrar('unidad')}>
+            <option value="">Todas las unidades</option>
+            {[...datos.unidades].filter(u => u.activo !== false).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(u => <option key={u.id} value={u.id}>{u.nombre}</option>)}
+          </select></label>
+        </>}
+        {pestana === 'unidades' && <label><span className="sr-only">Tipo de unidad</span><select className={filtroSelect} value={filtros.tipo || ''} onChange={filtrar('tipo')}>
+          <option value="">Todos los tipos</option>
+          {Object.entries(datos.tipos_unidad || {}).map(([valor, nombre]) => <option key={valor} value={valor}>{nombre}</option>)}
+        </select></label>}
+      </div>}
       {inactivos > 0 && <label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" className="size-4 accent-teal-700" checked={verInactivos} onChange={event => setVerInactivos(event.target.checked)} />Mostrar desactivados ({inactivos})</label>}
     </div>
 
@@ -173,7 +212,7 @@ export default function CatalogosVinculoConfig() {
         </thead>
         <tbody className="divide-y divide-slate-100">
           {lista.length === 0 && <tr><td colSpan={10} className="px-4 py-6 text-center text-sm text-slate-500">
-            {busqueda ? 'No hay resultados para esa búsqueda.' : `Todavía no hay ${PESTANAS.find(p => p.id === pestana).titulo.toLowerCase()}.${puedeEditar ? ' Créalos aquí o desde el registro de personal.' : ''}`}
+            {busqueda || Object.values(filtros).some(Boolean) ? 'No hay resultados con esa búsqueda o esos filtros.' : `Todavía no hay ${PESTANAS.find(p => p.id === pestana).titulo.toLowerCase()}.${puedeEditar ? ' Créalos aquí o desde el registro de personal.' : ''}`}
           </td></tr>}
           {lista.map(item => <tr key={item.id} className={item.activo === false ? 'bg-slate-50/70 text-slate-400' : 'text-slate-700'}>
             <th scope="row" className="px-4 py-3 font-medium">

@@ -3,6 +3,8 @@ import { usePuede } from '../auth/session'
 import PanelesConfiguracion from './PanelesConfiguracion'
 import InstitucionConfig from './InstitucionConfig'
 import CorreoRequerimientosConfig from './CorreoRequerimientosConfig'
+import CatalogosVinculoConfig from './CatalogosVinculoConfig'
+import PuestosConfig from './PuestosConfig'
 
 export default function SettingsPage() {
   const [params] = useSearchParams()
@@ -18,6 +20,9 @@ export default function SettingsPage() {
     <PanelesConfiguracion inicial={params.has('gmail') ? 'correo' : null} secciones={[
       { id: 'institucion', titulo: 'Institución y apariencia', descripcion: 'Datos, logo, colores y reportes', icono: 'building', contenido: <InstitucionConfig /> },
       { id: 'correo', titulo: 'Correo de requerimientos', descripcion: 'Cuenta institucional y conexión', icono: 'settings', contenido: <CorreoRequerimientosConfig /> },
+      { id: 'unidades', titulo: 'Unidades orgánicas', descripcion: 'Estructura de la institución y sus puestos por grupo', icono: 'building', contenido: <CatalogosVinculoConfig catalogos={['unidades']} titulo="Unidades orgánicas"
+        descripcion="Oficinas, facultades y demás unidades donde trabaja el personal. Filtra por grupo ocupacional para ver las unidades con puestos de ese grupo. Nada se elimina: una unidad desactivada deja de ofrecerse y los vínculos ya registrados la conservan." /> },
+      { id: 'puestos', titulo: 'Puestos', descripcion: 'Administrativos y docentes, como en el registro de personal', icono: 'users', contenido: <PuestosConfig /> },
     ]} />
   </div>
 }

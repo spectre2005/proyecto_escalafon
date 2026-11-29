@@ -21,6 +21,15 @@ export function sugerenciasPuesto(tipoPersonal) {
   return puestosSugeridos[tipoPersonal] || []
 }
 
+/**
+ * Denominaciones que la institución quitó de las sugerencias (Configuración → Puestos → «Quitar»): quedan como un puesto
+ * general (sin unidad) desactivado con ese nombre. Así no se borra nada, queda auditado y se recupera al reactivarlo.
+ * Devuelve los nombres normalizados (sin mayúsculas ni tildes).
+ */
+export function denominacionesQuitadas(puestos, tipoPersonal) {
+  return new Set((puestos || []).filter(p => p.activo === false && !p.unidad_organica_id && p.tipo_personal === tipoPersonal).map(p => normalizar(p.nombre)))
+}
+
 // Grupos ocupacionales que admite cada denominación sugerida del personal administrativo (D.L. 276: profesional, técnico,
 // auxiliar). PROVISIONAL, como las denominaciones: TODO pendiente de confirmar con el cliente según su CAP/PAP.
 const gruposSugeridos = {
@@ -29,6 +38,12 @@ const gruposSugeridos = {
   'Auxiliar administrativo': ['auxiliar'], 'Personal de informática y soporte': ['profesional', 'tecnico'],
   'Personal de biblioteca y archivo': ['tecnico', 'auxiliar'], 'Personal de contabilidad y tesorería': ['profesional', 'tecnico'],
   'Personal de servicios y mantenimiento': ['auxiliar'],
+}
+
+/** Grupos ocupacionales de una denominación sugerida (sin distinguir mayúsculas ni tildes), o null si no es una de ellas. */
+export function gruposDenominacion(nombre) {
+  const clave = Object.keys(gruposSugeridos).find(puesto => mismoTexto(puesto, nombre))
+  return clave ? gruposSugeridos[clave] : null
 }
 
 /**
@@ -43,8 +58,7 @@ export function gruposDelPuesto(nombrePuesto, puestosCatalogo = [], puestoId = '
   if (!texto) return null
   const delCatalogo = (puestosCatalogo || []).filter(p => p.tipo_personal !== 'docente' && p.activo !== false && mismoTexto(p.nombre, texto))
   if (delCatalogo.length) return delCatalogo.every(p => p.grupo_ocupacional) ? [...new Set(delCatalogo.map(p => p.grupo_ocupacional))] : null
-  const clave = Object.keys(gruposSugeridos).find(puesto => mismoTexto(puesto, texto))
-  return clave ? gruposSugeridos[clave] : null
+  return gruposDenominacion(texto)
 }
 
 
