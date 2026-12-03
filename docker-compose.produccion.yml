@@ -45,13 +45,19 @@ services:
     depends_on:
       - app
 
+  # Tareas programadas (routes/console.php), entre ellas el respaldo diario y su verificación semanal
+  # (respaldo:ejecutar, respaldo:verificar): los guarda en el volumen «respaldos» (config/respaldo.php).
   scheduler:
     image: escalafon-php
     restart: unless-stopped
     env_file: .env.produccion
+    environment:
+      RESPALDO_PROGRAMADO: ${RESPALDO_PROGRAMADO:-true}
+      RESPALDO_CARPETA: /respaldos
     command: ["php", "artisan", "schedule:work"]
     volumes:
       - storage:/var/www/html/storage
+      - respaldos:/respaldos
     depends_on:
       - app
 
@@ -85,6 +91,7 @@ services:
 volumes:
   clamav_firmas:
   storage:
+  respaldos:
   postgres:
   caddy_datos:
   caddy_config:

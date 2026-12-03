@@ -78,6 +78,36 @@ falla, la versión anterior sigue funcionando.
 
 ## Respaldos
 
+### Respaldo programado (lo hace la aplicación)
+
+El contenedor `scheduler` ejecuta solo, sin cron en el servidor (`routes/console.php`, `config/respaldo.php`):
+
+- **Cada día a las 02:00 (hora de Lima):** `respaldo:ejecutar`. Respalda la plataforma y cada institución (base y
+  archivos), registra el resultado en el panel y borra los respaldos de más de `RESPALDO_DIAS` días (14), salvo los
+  protegidos.
+- **Cada domingo a las 04:00:** `respaldo:verificar`. Prueba de restauración del último respaldo en bases temporales;
+  no toca las bases reales. El resultado aparece en el panel.
+
+Llega a PostgreSQL por la red interna con `pg_dump` (versión 16, la del servidor), sin controlar Docker. Guarda en el
+volumen `respaldos` (`/respaldos` en el contenedor) con el mismo formato que `respaldar.sh`, así que `restaurar.sh`
+sirve para los dos. Se apaga con `RESPALDO_PROGRAMADO=false` en `.env.produccion`. No hace la copia externa a Google
+Drive (necesita rclone): queda «no configurada» en el panel; para la copia externa se sigue usando el script.
+
+    alias dc='docker compose --env-file .env.produccion -f docker-compose.produccion.yml'
+    dc exec scheduler php artisan respaldo:ejecutar                 # respaldo ahora, a mano
+    dc exec scheduler php artisan respaldo:verificar                # prueba de restauración del último
+    dc exec scheduler php artisan respaldo:verificar AAAAMMDD-HHMMSS uniq
+    dc exec scheduler php artisan schedule:list                     # qué está programado y cuándo corre
+    dc exec scheduler ls -la /respaldos                             # respaldos guardados
+    dc logs scheduler                                               # lo que ejecutó el programador
+
+Para restaurar de verdad con `restaurar.sh`, primero se copia el respaldo del volumen al servidor:
+
+    dc cp scheduler:/respaldos/AAAAMMDD-HHMMSS respaldos/
+    sh docker/produccion/restaurar.sh restaurar AAAAMMDD-HHMMSS uniq
+
+### Respaldo con el script del servidor
+
     sh docker/produccion/respaldar.sh
 
 Hace un respaldo **por institución** en `RESPALDO_DIR/AAAAMMDD-HHMMSS/<objetivo>/` (`RESPALDO_DIR` es `respaldos`,
