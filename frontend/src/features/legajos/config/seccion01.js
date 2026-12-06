@@ -4,6 +4,9 @@ export const tiposDocIdentidad = { dni: 'DNI', ce: 'Carné de extranjería', pas
 
 export const estadosCiviles = { soltero: 'Soltero(a)', casado: 'Casado(a)', conviviente: 'Conviviente', divorciado: 'Divorciado(a)', viudo: 'Viudo(a)' }
 
+// usuarios.regimen_pensionario (Catalogos::REGIMENES_PENSIONARIOS). Dato de consulta; planillas lleva el detalle.
+export const regimenesPensionarios = { onp: 'ONP (D.L. 19990)', afp: 'AFP (Sistema Privado de Pensiones)', dl_20530: 'D.L. 20530', otro: 'Otro', ninguno: 'Ninguno' }
+
 export const parentescos = { conyuge: 'Cónyuge', concubino: 'Concubino(a)', hijo: 'Hijo(a)', otro: 'Otro' }
 
 // Anexo 01, sección 01: literales c, d, e, f, h y l.

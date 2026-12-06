@@ -141,7 +141,8 @@ class ExpedienteController extends Controller
     private const SECCIONES_SENSIBLES = [1, 9, 10];
 
     /** Datos de la ficha general (sección 01) que se ocultan sin datos_sensibles.ver. */
-    private const DATOS_PERSONALES_SENSIBLES = ['fecha_nacimiento', 'nacionalidad', 'estado_civil', 'domicilio', 'region', 'provincia', 'distrito', 'telefono', 'con_discapacidad', 'tiene_derechohabientes'];
+    private const DATOS_PERSONALES_SENSIBLES = ['fecha_nacimiento', 'nacionalidad', 'estado_civil', 'domicilio', 'region', 'provincia', 'distrito', 'telefono', 'con_discapacidad', 'tiene_derechohabientes',
+        'contacto_emergencia_nombre', 'contacto_emergencia_parentesco', 'contacto_emergencia_telefono', 'regimen_pensionario', 'afp_nombre', 'cuspp', 'fecha_afiliacion_pension'];
 
     private const RELATIONS = [
         'Legajo' => ['usuario_id' => 'usuario'],
