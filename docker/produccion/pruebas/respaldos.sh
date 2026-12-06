@@ -21,7 +21,7 @@ mkdir -p "$FALSO/bin" "$FALSO/pg" "$FALSO/privado/documentos" "$FALSO/privado/in
 : > "$FALSO/registros"
 : > "$FALSO/docker"
 
-# Storage falso: la carpeta de UNIQ enlaza a la común, como en el entorno de desarrollo.
+# Storage falso: la carpeta de una institución de ejemplo enlaza a la común, como en el entorno de desarrollo.
 printf 'pdf de prueba\n' > "$FALSO/privado/documentos/a.pdf"
 ln -s ../../documentos "$FALSO/privado/instituciones/uniq/documentos"
 # Bases «reales» falsas: nunca deben cambiar.

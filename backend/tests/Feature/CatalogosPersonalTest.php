@@ -29,7 +29,7 @@ class CatalogosPersonalTest extends TestCase
 
     public function test_catalog_seed_preserves_existing_unit_names_and_assignments(): void
     {
-        $unit = UnidadOrganica::factory()->create(['codigo' => 'UNIQ-URH', 'nombre' => 'Unidad existente']);
+        $unit = UnidadOrganica::factory()->create(['codigo' => 'UO-URH', 'nombre' => 'Unidad existente']);
         $person = Usuario::factory()->create(['unidad_organica_id' => $unit->id]);
         $this->seed(UnidadOrganicaSeeder::class);
         $this->assertSame('Unidad existente', $unit->refresh()->nombre);
@@ -42,7 +42,7 @@ class CatalogosPersonalTest extends TestCase
         $this->actuarComo();
         $this->seed([UnidadOrganicaSeeder::class, RegimenNormativoSeeder::class]);
         $person = Usuario::factory()->create();
-        $unit = UnidadOrganica::query()->where('codigo', 'UNIQ-URH')->firstOrFail();
+        $unit = UnidadOrganica::query()->where('codigo', 'UO-URH')->firstOrFail();
         $regime = RegimenNormativo::query()->where('codigo', '276')->firstOrFail();
         $this->patchJson('/api/v1/expedientes/'.$person->id, [
             'unidad_organica_id' => $unit->id,

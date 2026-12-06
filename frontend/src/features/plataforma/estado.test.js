@@ -138,7 +138,7 @@ test('technical state is never shown as correct without a check', () => {
 })
 
 test('an incomplete storage measure says so in the figure itself', () => {
-  // Enlaces a carpetas de fuera (como UNIQ en local): 0 B no se presenta como una medición completa.
+  // Enlaces a carpetas de fuera (como una institución de ejemplo en local): 0 B no se presenta como una medición completa.
   const uniq = textoEspacio({ bytes: 0, archivos: 0, parcial: false, enlaces_externos: 3 })
   assert.equal(uniq.texto, '0 B (incompleto)')
   assert.equal(uniq.completo, false)
