@@ -65,7 +65,8 @@ export default function Topbar({ title, institution, onOpenMenu, user }) {
       name: [user.nombres, user.apellido_paterno, user.apellido_materno].filter(Boolean).join(' '),
       initials: [user.nombres, user.apellido_paterno].filter(Boolean).map(value => value.charAt(0)).join('').toUpperCase(),
       email: user.email_institucional,
-      role: esAdministrador ? 'Administrador' : 'Personal autorizado',
+      // Mismo rol que «Mi perfil» (el principal, enviado por la sesión).
+      role: user.rol || (esAdministrador ? 'Administrador' : 'Personal autorizado'),
     }} onLogout={logout} closing={closing} />
     {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
   </header>

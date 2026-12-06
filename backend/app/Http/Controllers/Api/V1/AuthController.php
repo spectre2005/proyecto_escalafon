@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Legajo;
 use App\Models\Plataforma\Institucion;
 use App\Models\Usuario;
+use App\Models\UsuarioRol;
 use App\Support\LimiteInicioSesion;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -96,10 +99,59 @@ class AuthController extends Controller
         return $this->sesion($usuario);
     }
 
+    /** Orden para elegir el rol que se muestra cuando una cuenta tiene varios vigentes. */
+    private const PRIORIDAD_ROLES = ['ADMIN', 'suplente_legajo', 'asistente_legajo'];
+
+    /**
+     * «Mi perfil»: datos de la propia cuenta, sin datos del legajo (domicilio, familiares, salud…). El nombre y el correo
+     * solo se muestran: el correo lo entregó la institución y el nombre es el de la persona en el legajo. Se muestra un
+     * solo rol (el principal) y su fecha de término solo si la tiene (asistentes y suplentes).
+     */
+    public function perfil(Request $request): JsonResponse
+    {
+        /** @var Usuario $usuario */
+        $usuario = $request->user();
+        $rol = $this->rolPrincipal($usuario);
+        // Enlace a su propio legajo solo si puede ver legajos.
+        $tieneLegajo = $usuario->tienePermiso('legajo.ver') && Legajo::query()->where('usuario_id', $usuario->id)->exists();
+        $servicio = $usuario->tienePermiso('sistema.administrar') && app()->bound(Institucion::class)
+            ? app(Institucion::class)->servicio()
+            : null;
+
+        return response()->json(['data' => [
+            'cuenta' => $usuario->only(['id', 'nombres', 'apellido_paterno', 'apellido_materno', 'email_institucional']),
+            'rol' => $rol?->rol->nombre,
+            'acceso_hasta' => $rol?->vigente_hasta?->toDateString(),
+            'legajo_usuario_id' => $tieneLegajo ? $usuario->id : null,
+            // Sin periodos registrados no hay nada que informar al cliente.
+            'servicio' => $servicio && $servicio['estado'] !== 'sin_periodos'
+                ? collect($servicio)->only(['estado', 'vence_el', 'gracia_hasta', 'dias_restantes'])
+                : null,
+        ]]);
+    }
+
+    /** Asignación vigente del rol principal: la primera según PRIORIDAD_ROLES; si no, la más antigua. */
+    private function rolPrincipal(Usuario $usuario): ?UsuarioRol
+    {
+        $hoy = today()->toDateString();
+        $asignaciones = $usuario->usuarioRolesPorUsuario()->with('rol')
+            ->whereNull('revocado_en')->whereDate('vigente_desde', '<=', $hoy)
+            ->where(fn (Builder $query): Builder => $query->whereNull('vigente_hasta')->orWhereDate('vigente_hasta', '>=', $hoy))
+            ->orderBy('vigente_desde')->get()->filter(fn (UsuarioRol $asignacion): bool => (bool) $asignacion->rol?->activo);
+        foreach (self::PRIORIDAD_ROLES as $codigo) {
+            if ($encontrada = $asignaciones->first(fn (UsuarioRol $asignacion): bool => $asignacion->rol->codigo === $codigo)) {
+                return $encontrada;
+            }
+        }
+
+        return $asignaciones->first();
+    }
+
     private function sesion(Usuario $usuario): JsonResponse
     {
         return response()->json(['data' => [
-            'usuario' => $usuario->only(['id', 'nombres', 'apellido_paterno', 'apellido_materno', 'email_institucional']),
+            'usuario' => [...$usuario->only(['id', 'nombres', 'apellido_paterno', 'apellido_materno', 'email_institucional']),
+                'rol' => $this->rolPrincipal($usuario)?->rol->nombre],
             'permisos' => $usuario->permisos(),
             've_datos_sensibles' => $usuario->veDatosSensibles(),
             'debe_cambiar_password' => (bool) $usuario->debe_cambiar_password,

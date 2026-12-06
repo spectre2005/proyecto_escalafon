@@ -9,6 +9,9 @@ import GuiaFlotante from '../features/guia/GuiaFlotante'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 
+// Páginas sin ítem en el menú lateral: su título no sale de la navegación.
+const PAGINAS_FUERA_DEL_MENU = { '/mi-perfil': 'Mi perfil' }
+
 const fecha = valor => (valor || '').slice(0, 10).split('-').reverse().join('/')
 
 /** Aviso del tiempo de uso para quien administra (el backend solo lo envía a esas cuentas): por vencer o en gracia. */
@@ -60,7 +63,7 @@ export default function AdminLayout({ user, avisoServicio = null }) {
   const drawerRef = useRef(null)
   const mainRef = useRef(null)
   const { pathname } = useLocation()
-  const title = navigation.find(item => item.to === pathname || (item.to && item.to !== '/' && pathname.startsWith(`${item.to}/`)))?.label || 'Página no encontrada'
+  const title = PAGINAS_FUERA_DEL_MENU[pathname] || navigation.find(item => item.to === pathname || (item.to && item.to !== '/' && pathname.startsWith(`${item.to}/`)))?.label || 'Página no encontrada'
   useEffect(() => {
     document.title = `${title} · ${institution.name}`
     mainRef.current?.focus({ preventScroll: true })

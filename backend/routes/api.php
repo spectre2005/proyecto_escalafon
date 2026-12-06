@@ -106,6 +106,7 @@ Route::prefix('v1/auth')->middleware(ApiHabilitada::class)->group(function (): v
     Route::get('me', [AuthController::class, 'me'])->middleware('auth:sanctum');
     Route::post('logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
     Route::put('password', [AuthController::class, 'cambiarPassword'])->middleware(['auth:sanctum', 'throttle:10,1']);
+    Route::get('perfil', [AuthController::class, 'perfil'])->middleware(['auth:sanctum', ExigeCambioPassword::class]);
 });
 
 // FuncionalidadActiva: con una funcionalidad desactivada, sus rutas de creación y modificación responden 409.
