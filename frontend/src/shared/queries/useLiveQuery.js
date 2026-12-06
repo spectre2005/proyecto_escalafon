@@ -3,6 +3,10 @@ import api from '../../axios'
 import { createQueryStore } from './queryStore'
 
 const store = createQueryStore((url, signal) => api.get(url, { signal }).then(response => response.data))
+// Cada cuánto se revisan, en segundo plano, los cambios hechos por otras personas. Lo propio no espera: toda escritura
+// lanza «records-updated» (también en otras pestañas) y recarga las listas al instante; volver a la pestaña o a la
+// ventana también recarga. Antes era cada segundo: unas 60 consultas por minuto por lista aunque nadie mirara.
+const INTERVALO_MS = 30000
 const subscriptions = new Map()
 
 export function useLiveQuery(url, queryStore = store) {
@@ -15,7 +19,7 @@ export function useLiveQuery(url, queryStore = store) {
       const refreshVisible = () => {
         if (document.visibilityState === 'visible') queryStore.refreshVisible()
       }
-      subscription = { count: 0, refreshVisible, interval: setInterval(refreshVisible, 1000) }
+      subscription = { count: 0, refreshVisible, interval: setInterval(refreshVisible, INTERVALO_MS) }
       subscriptions.set(queryStore, subscription)
       window.addEventListener('focus', refreshVisible)
       document.addEventListener('visibilitychange', refreshVisible)
