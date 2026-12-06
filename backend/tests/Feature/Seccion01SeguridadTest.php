@@ -9,6 +9,7 @@ use App\Models\DocumentoUsuario;
 use App\Models\Familiar;
 use App\Models\Legajo;
 use App\Models\SeccionLegajo;
+use App\Models\TipoDocumento;
 use App\Models\Usuario;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -134,5 +135,29 @@ class Seccion01SeguridadTest extends TestCase
         $this->actuarComo();
         $this->assertSame(4, $conteo());
         $this->getJson('/api/v1/expedientes/'.$persona->id)->assertOk()->assertJsonPath('data.document_states', ['cargado', 'falso', 'observado', 'verificado']);
+    }
+
+    public function test_directory_count_excludes_annulled_passive_and_hidden_sensitive_types(): void
+    {
+        $persona = Usuario::factory()->create(['nombres' => 'Persona', 'apellido_paterno' => 'Recontada']);
+        $pasivo = Legajo::factory()->create(['usuario_id' => $persona->id, 'estado_legajo' => 'pasivo']);
+        $activo = Legajo::factory()->create(['usuario_id' => $persona->id, 'estado_legajo' => 'activo']);
+        $seccion = SeccionLegajo::query()->find(3) ?? SeccionLegajo::factory()->create(['id' => 3, 'nombre' => 'Formación académica y capacitación']);
+        $normal = TipoDocumento::factory()->create(['seccion_legajo_id' => $seccion->id, 'es_dato_sensible' => false, 'es_dato_salud' => false]);
+        $salud = TipoDocumento::factory()->create(['seccion_legajo_id' => $seccion->id, 'es_dato_sensible' => false, 'es_dato_salud' => true]);
+        $documento = fn (Legajo $legajo, TipoDocumento $tipo, string $estado = 'aceptado') => DocumentoUsuario::factory()->create([
+            'usuario_id' => $persona->id, 'legajo_id' => $legajo->id, 'seccion_legajo_id' => $seccion->id, 'tipo_documento_id' => $tipo->id, 'estado' => $estado]);
+        $documento($activo, $normal);
+        $documento($activo, $normal, 'anulado');
+        $documento($pasivo, $normal);
+        $documento($activo, $salud);
+        $conteo = fn (): ?int => collect($this->getJson('/api/v1/expedientes?q=Recontada')->assertOk()->json('data'))
+            ->firstWhere('id', $persona->id)['documentos_usuario_por_usuario_count'] ?? null;
+
+        // Sin anulados ni la etapa pasiva; el tipo de salud solo lo cuenta quien ve datos sensibles.
+        $this->actuarComo();
+        $this->assertSame(2, $conteo());
+        $this->actuarSinSensibles();
+        $this->assertSame(1, $conteo());
     }
 }

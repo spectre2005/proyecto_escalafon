@@ -129,8 +129,13 @@ class ExpedienteController extends Controller
         'auditoria-eventos' => ['model' => AuditoriaEvento::class, 'label' => 'Eventos de auditoría', 'group' => 'Custodia y acceso', 'field' => 'usuario_titular_id', 'scope' => 'persona'],
     ];
 
-    /** Categorías de las secciones 01, 09 y 10: solo con datos_sensibles.ver. */
-    private const SENSIBLES = ['familiares', 'declaraciones-verificaciones', 'certificados-discapacidad', 'afiliaciones', 'controversias', 'registros-sst-bienestar'];
+    /**
+     * Solo con datos_sensibles.ver (art. 6.2): las categorías de las secciones 01, 09 y 10 y las que pueden revelar
+     * datos sensibles o de salud de otras secciones (qué se le pidió o notificó, qué se hizo en el legajo y quién
+     * lo consultó). Sin el permiso responden 403 y no se ofrecen en la ficha.
+     */
+    private const SENSIBLES = ['familiares', 'declaraciones-verificaciones', 'certificados-discapacidad', 'afiliaciones', 'controversias', 'registros-sst-bienestar',
+        'requerimientos-documentos', 'notificaciones-usuario', 'bitacora-accesos-legajo', 'auditoria-eventos'];
 
     /** Secciones documentales que se ocultan sin datos_sensibles.ver. */
     private const SECCIONES_SENSIBLES = [1, 9, 10];
@@ -203,8 +208,8 @@ class ExpedienteController extends Controller
         $veSensibles = $request->user()->can('datos_sensibles.ver');
         $query = Usuario::query()->select(['id', 'nombres', 'apellido_paterno', 'apellido_materno', 'numero_doc_identidad', 'tipo_personal', 'nombre_puesto', 'unidad_organica_id'])
             ->with(['unidadOrganica:id,nombre', 'vinculosLaborales' => fn (HasMany $vinculos): HasMany => PuestoActual::vigentes($vinculos)])->withCount(['legajos',
-                // Sin datos_sensibles.ver no se cuentan los documentos de las secciones 01, 09 y 10.
-                'documentosUsuarioPorUsuario' => fn (Builder $query): Builder => $veSensibles ? $query : $query->whereNotIn('seccion_legajo_id', self::SECCIONES_SENSIBLES),
+                // Solo los documentos vigentes del legajo activo (sin anulados ni etapas pasivas) que el perfil puede ver.
+                'documentosUsuarioPorUsuario' => fn (Builder $query): Builder => $this->documentosContables($query, $request->user(), $veSensibles),
             ]);
         // Quien solo tiene legajos pasivos se consulta desde su archivo dedicado; un reingreso (con legajo activo) sigue aquí.
         $query->where(fn (Builder $personas): Builder => $personas
@@ -395,6 +400,28 @@ class ExpedienteController extends Controller
         $column = ! empty($filters['region']) ? (! empty($filters['provincia']) ? 'distrito' : 'provincia') : 'region';
 
         return response()->json(['data' => $query->distinct()->orderBy($column)->pluck($column)]);
+    }
+
+    /**
+     * Contador «Documentos» del directorio: excluye anulados (regla del legajo), documentos de legajos pasivos (un
+     * reingreso empieza de cero) y, según el perfil, lo que no puede ver: secciones 01, 09 y 10 y tipos sensibles o
+     * de salud de otras secciones sin datos_sensibles.ver, y sanciones sin sus permisos (igual que section()).
+     *
+     * @param  Builder<DocumentoUsuario>  $query
+     * @return Builder<DocumentoUsuario>
+     */
+    private function documentosContables(Builder $query, Usuario $usuario, bool $veSensibles): Builder
+    {
+        $query->noAnulados()->whereHas('legajo', fn (Builder $legajo): Builder => $legajo->where('estado_legajo', 'activo'));
+        if (! $veSensibles) {
+            $query->whereNotIn('seccion_legajo_id', self::SECCIONES_SENSIBLES)
+                ->whereHas('tipoDocumento', fn (Builder $tipo): Builder => $tipo->where('es_dato_sensible', false)->where('es_dato_salud', false));
+        }
+        if (! $usuario->can('seccion08.sanciones.ver') && ! $usuario->can('seccion08.sanciones.registrar') && ! $usuario->can('seccion08.sanciones.revisar')) {
+            $query->whereDoesntHave('tipoDocumento', fn (Builder $tipo): Builder => $tipo->whereIn('codigo', ['SAN_RESOLUCION_SANCION', 'SAN_RESOLUCION_RECURSO']));
+        }
+
+        return $query;
     }
 
     public function section(Request $request, string $usuario, string $section): JsonResponse

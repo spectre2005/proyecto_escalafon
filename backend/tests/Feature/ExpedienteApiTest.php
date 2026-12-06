@@ -42,6 +42,30 @@ class ExpedienteApiTest extends TestCase
         $this->getJson('/api/v1/expedientes?legajo=sin')->assertOk()->assertJsonPath('total', 22);
     }
 
+    public function test_without_sensitive_access_follow_up_and_custody_listings_are_neither_offered_nor_served(): void
+    {
+        // Requerimientos, notificaciones, bitácora y auditoría pueden revelar datos sensibles o de salud (art. 6.2).
+        $person = Usuario::factory()->create();
+        Legajo::factory()->create(['usuario_id' => $person->id]);
+        $base = '/api/v1/expedientes/'.$person->id;
+        $categorias = ['requerimientos-documentos', 'notificaciones-usuario', 'bitacora-accesos-legajo', 'auditoria-eventos'];
+        foreach (['asistente_legajo', 'suplente_legajo'] as $codigo) {
+            $this->actuarComo(codigo: $codigo);
+            $ofrecidas = collect($this->getJson($base)->assertOk()->json('data.sections'))->pluck('key');
+            foreach ($categorias as $categoria) {
+                $this->assertNotContains($categoria, $ofrecidas);
+                $this->getJson($base.'/'.$categoria)->assertForbidden();
+            }
+            $this->getJson($base.'/vinculos-laborales')->assertOk();
+        }
+        $this->actuarComo();
+        $ofrecidas = collect($this->getJson($base)->assertOk()->json('data.sections'))->pluck('key');
+        foreach ($categorias as $categoria) {
+            $this->assertContains($categoria, $ofrecidas);
+            $this->getJson($base.'/'.$categoria)->assertOk();
+        }
+    }
+
     public function test_person_without_legajo_has_general_data_and_empty_sections(): void
     {
         $person = Usuario::factory()->create();
