@@ -197,7 +197,7 @@ class Seccion03Controller extends Controller
             'fecha_emision' => $doc->fecha_emision?->format('Y-m-d'), 'fecha_recepcion' => $doc->fecha_recepcion?->format('Y-m-d'),
             'estado' => ResumenSeccion03::estadoDocumento($doc->estado), 'estado_original' => $doc->estado,
             'subsanado' => $doc->documentosUsuarioPorSubsanaADocumento->isNotEmpty(),
-            'puede_revisar' => $doc->created_by !== $request->user()->getAuthIdentifier() && $doc->estado !== 'anulado' && $doc->documentosUsuarioPorSubsanaADocumento->isEmpty(),
+            'puede_revisar' => $doc->estado !== 'anulado' && $doc->documentosUsuarioPorSubsanaADocumento->isEmpty(),
             'archivo' => $doc->archivo?->only(['id', 'nombre_original', 'mime_type', 'estado_antivirus', 'tamano_bytes']),
             // Datos del registro que creó el documento, con los nombres del formulario: la subsanación los propone.
             'datos' => $this->datosRegistro($doc),

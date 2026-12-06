@@ -198,11 +198,10 @@ class Seccion03ApiTest extends TestCase
         $this->assertArrayHasKey('horas', $registros('capacitaciones')[0]);
     }
 
-    public function test_author_and_assistant_cannot_review_but_another_admin_can(): void
+    public function test_assistant_cannot_review_but_an_admin_can(): void
     {
         $id = $this->cargar()->assertCreated()->json('data.id');
         $this->documentoAnteriorPendiente($id);
-        $this->revisar($id)->assertForbidden();
         $this->actuarComo(codigo: 'asistente_legajo');
         $this->revisar($id)->assertForbidden();
         $revisor = $this->actuarComo();

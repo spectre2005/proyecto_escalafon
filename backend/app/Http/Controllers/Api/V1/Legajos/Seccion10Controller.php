@@ -212,7 +212,7 @@ class Seccion10Controller extends Controller
             'numero_folios' => $doc->folio_inicio && $doc->folio_fin ? $doc->folio_fin - $doc->folio_inicio + 1 : 0,
             'creado_por' => $this->nombre($doc->createdBy), 'creado_en' => $doc->created_at?->toISOString(), 'modificado_en' => $doc->updated_at?->toISOString(),
             'puede_editar' => $activo && $registro && RegistroSeccion10::editable($doc),
-            'puede_revisar' => $activo && $disponible && $doc->created_by !== $request->user()->getAuthIdentifier(),
+            'puede_revisar' => $activo && $disponible,
             'puede_anular' => $activo && $registro !== null, 'puede_subsanar' => $activo && $registro !== null,
         ];
     }

@@ -135,11 +135,25 @@ class Seccion04ApiTest extends TestCase
         $this->assertDatabaseCount('archivos_documento', 2);
     }
 
-    public function test_review_cannot_be_own_and_requires_reception_fedateo_and_correct_owner(): void
+    public function test_the_author_can_observe_and_annul_their_own_upload(): void
+    {
+        // Los documentos llegan ya validados y en la ORH puede trabajar una sola persona: quien sube corrige lo suyo.
+        $id = $this->cargar()->assertCreated()->json('data.id');
+        $estado = DocumentoUsuario::query()->findOrFail($id)->estado;
+        $this->postJson($this->url('/documentos/'.$id.'/estado'), ['estado' => 'anulado', 'estado_anterior' => $estado, 'descripcion' => 'Se subió un archivo equivocado.'])->assertOk();
+        $this->assertDatabaseHas('documentos_usuario', ['id' => $id, 'estado' => 'anulado']);
+
+        $otro = $this->cargar()->assertCreated()->json('data.id');
+        $estado = DocumentoUsuario::query()->findOrFail($otro)->estado;
+        $this->postJson($this->url('/documentos/'.$otro.'/estado'), ['estado' => 'observado', 'estado_anterior' => $estado,
+            'descripcion' => 'Falta la segunda página.', 'plazo_subsanacion' => today('America/Lima')->addDays(5)->toDateString()])->assertOk();
+        $this->assertDatabaseHas('documentos_usuario', ['id' => $otro, 'estado' => 'observado']);
+    }
+
+    public function test_review_requires_reception_fedateo_and_correct_owner(): void
     {
         $id = $this->cargar()->assertCreated()->json('data.id');
         $this->documentoAnteriorPendiente($id);
-        $this->aceptar($id)->assertForbidden();
         $this->actuarComo();
         $this->postJson($this->url('/documentos/'.$id.'/estado'), ['estado' => 'aceptado', 'estado_anterior' => 'pendiente', 'recepcion_confirmada' => true, 'fedateado' => false])->assertUnprocessable()->assertJsonValidationErrors('fedateado');
         $otra = Usuario::factory()->create();

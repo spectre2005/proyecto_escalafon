@@ -88,7 +88,8 @@ function Documentos({ item, permisos, abrir, ver, mostrarTitulo = true }) {
         {permisos.editar && doc.puede_editar && <button className={boton} onClick={() => abrir('editar', item, doc)}>Editar metadatos</button>}
         {permisos.subir && item.activo && doc.puede_subsanar && <button className={`${boton} inline-flex items-center gap-2`} onClick={() => abrir('adjuntar', item, doc)}><Icon name="paperclip" size={18} />{doc.archivo ? 'Nueva evidencia / subsanar' : 'Adjuntar evidencia'}</button>}
         {permisos.revisar && doc.puede_revisar && <>
-          {!['aceptado', 'verificado'].includes(doc.estado_original) && <button className={boton} onClick={() => abrir('aceptado', item, doc)}>Aceptar</button>}
+          {/* Un documento observado no se acepta: se subsana con uno nuevo (el backend responde 409). */}
+          {!['aceptado', 'verificado', 'observado'].includes(doc.estado_original) && <button className={boton} onClick={() => abrir('aceptado', item, doc)}>Aceptar</button>}
           {doc.estado_original !== 'observado' && <button className={boton} onClick={() => abrir('observado', item, doc)}>Observar</button>}
         </>}
         {permisos.anular && doc.puede_anular && <button className={boton} onClick={() => abrir('anulado', item, doc)}>Anular</button>}

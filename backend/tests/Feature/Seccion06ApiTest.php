@@ -171,12 +171,11 @@ class Seccion06ApiTest extends TestCase
         $this->cargar()->assertConflict();
     }
 
-    public function test_author_cannot_review_and_other_reviewer_must_confirm_receipt_and_fedateo(): void
+    public function test_review_must_confirm_receipt_and_fedateo(): void
     {
         TipoDocumento::query()->where('codigo', 'COMP_RECONOCIMIENTO_TIEMPO')->update(['requiere_fedateo' => true]);
         $id = $this->cargar()->assertCreated()->json('data.id');
         $this->documentoAnteriorPendiente($id);
-        $this->aceptar($id)->assertForbidden();
         $this->actuarComo();
         $this->aceptar($id, ['recepcion_confirmada' => false])->assertUnprocessable()->assertJsonValidationErrors('recepcion_confirmada');
         $this->aceptar($id)->assertUnprocessable()->assertJsonValidationErrors('fedateado');
