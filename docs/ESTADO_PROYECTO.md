@@ -674,7 +674,30 @@ provisional y espera la respuesta del cliente. No es trabajo sin terminar. Se bu
 | Aviso de vencimiento del vínculo | 30 días calendario | `config/legajo.php` |
 | Tamaño máximo del PDF | 2048 KB | `config/legajo.php` |
 | Número de legajo | `LEG-{año}-` + 6 dígitos, reinicia cada año | `config/legajo.php` |
+| Tiempo de servicio: descuentos | No se restan licencias sin goce ni suspensiones (`ts_restar_licencias_sin_goce`, `ts_restar_suspensiones` = 0) | `config/legajo.php`, `Support/TiempoServicio.php` |
+| Tiempo de servicio: plazo vencido sin cese | Cuenta hasta el fin previsto y se avisa (`ts_vencido_hasta_corte` = 0; pendiente 13) | `config/legajo.php`, `Support/TiempoServicio.php` |
+| Tiempo de servicio: días por mes y año | 30/360, los mismos de la experiencia (pendiente 25) | `config/legajo.php` |
+| Régimen pensionario | Dato de la ficha (01), solo de consulta; no reemplaza a planillas | `Support/Catalogos.php`, `UpdateExpedienteRequest` |
 
 Ya no están pendientes (decididos al aceptar los documentos ya validados, 27/10/2026): si «completa» exige
 verificación (no) y si un documento observado cuenta como aprobado (no: `EstadoDocumento::aprobado` lo excluye
 desde el 23/11/2026, junto con falso y anulado; antes, uno observado con recepción registrada salía aprobado).
+
+## Mejoras traídas de feature/mejoras-escalafon (06/12/2026)
+
+Se trajeron a main, por partes y sin fusionar la rama:
+- Reporte «Tiempo de servicio» (Personal y dotación): tiempo de cada persona según sus vínculos (todas las etapas, sin
+  contar dos veces los días superpuestos), con fecha de corte, tiempo por tipo de vínculo y tiempo en la categoría docente
+  o nivel actual. Dice «según vínculos registrados»: no es un cómputo oficial.
+- Licencias por estudios, motivos particulares, cargo público y año sabático docente (sección 05).
+- Ficha: contacto de emergencia y régimen pensionario (datos sensibles). Migración
+  `2026_12_06_120000_agrega_contacto_emergencia_y_pension_a_usuarios`, que solo agrega las columnas que falten.
+- Hoja de vida: el informe escalafonario suma el tiempo de servicio calculado, colegiatura, experiencia previa,
+  desplazamientos, progresión y ratificación, y ceses.
+
+Quedan en la rama, porque necesitan migraciones: idiomas y producción intelectual, créditos y modalidad de dictado,
+sanciones ampliadas (notificación, rehabilitación, inicio del PAD, medida cautelar) y fecha de fallecimiento del familiar.
+Si se fusiona la rama, su migración `2026_11_25_110000` choca con las columnas de usuarios que ya agrega main.
+
+Preguntas para el cliente: qué se descuenta del tiempo de servicio y si cuenta el tiempo CAS; si necesitan la AFP/ONP en
+el escalafón; si registran idiomas y producción intelectual o lo lleva otra oficina.
