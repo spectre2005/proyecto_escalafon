@@ -218,22 +218,25 @@ Consulta de identidad por DNI en el registro manual (20/10/2026, rama `feature/c
 Revisión del compañero con agentes sobre main f257142 (23/11/2026). Verificado en el código, **pendiente de ejecutar**
 hasta que el usuario lo confirme:
 35. Urgentes, en este orden:
-    (a) Fuga de datos sensibles (art. 6.2): `GET /expedientes/{u}/{sección}` (`ExpedienteController::section`) devuelve
-        requerimientos-documentos, notificaciones-usuario, bitacora-accesos-legajo y auditoria-eventos sin filtrar a
-        quien tiene `legajo.ver` sin `datos_sensibles.ver` (asistente_legajo y suplente_legajo). El frontend no pide
-        esas pestañas, pero la API sí responde.
-    (b) Contador y lista «Documentos» del directorio (`ExpedienteController::index`): cuentan anulados, documentos de
-        legajos pasivos y tipos sensibles de otras secciones (p. ej. descanso médico de la 05).
-    (c) Quien sube no puede observar ni anular su carga en 03, 04, 06 y 08 (`RevisionDocumento.php:45`), y el botón
-        «Aceptar» (409, pide «recepción, sello y folios») sigue en pantalla: restos del flujo anterior que contradicen
-        la aceptación directa del 27/10 (con una sola persona en la ORH no se podrían anular nunca).
-    (d) El frontend consulta la API cada segundo por lista visible (`useLiveQuery.js`) y reintenta sin pausa.
-    (e) Marca UNIQ en el repositorio (`frontend/src/assets/uniq-logo.png`, `uniq_logo.jpg`, `campus-uniq.webp`,
-        `.env.example`, fábricas y seeders), contra la regla de producto sin marcas de entidad.
+    (a) ~~Fuga de datos sensibles (art. 6.2)~~ **Corregido el 06/12/2026:** requerimientos-documentos,
+        notificaciones-usuario, bitacora-accesos-legajo y auditoria-eventos están en `ExpedienteController::SENSIBLES`:
+        sin `datos_sensibles.ver` responden 403 y no se ofrecen en la ficha (prueba en `ExpedienteApiTest`).
+    (b) ~~Contador «Documentos» del directorio~~ **Corregido el 06/12/2026:** cuenta solo documentos no anulados del
+        legajo activo y, según el perfil, sin las secciones 01, 09 y 10 ni tipos sensibles o de salud de otras
+        secciones ni sanciones (`ExpedienteController::documentosContables`, prueba en `Seccion01SeguridadTest`).
+    (c) ~~Quien sube no puede observar ni anular su carga~~ **Corregido el 06/12/2026:** sin bloqueo por autor en
+        `RevisionDocumento` ni en `puede_revisar` (03, 04, 06, 08 y 10); prueba en `Seccion04ApiTest`. «Aceptar» ya no
+        se ofrece en un documento observado (siempre respondía 409: se subsana con uno nuevo). El mensaje de
+        «recepción, sello y folios» ya no existía.
+    (d) ~~Consulta cada segundo~~ **Corregido el 06/12/2026:** la revisión en segundo plano de `useLiveQuery.js` pasa a
+        30 s; las escrituras propias, volver a la pestaña o a la ventana siguen recargando al instante.
+    (e) ~~Marca UNIQ en el repositorio~~ **Corregido el 06/12/2026:** se borraron las tres imágenes (no se usaban), el
+        organigrama de ejemplo de `UnidadOrganicaSeeder` (solo local y pruebas) usa códigos `UO-` y no duplica las
+        unidades ya cargadas con los códigos anteriores. `.env.example` y las fábricas ya no tenían la marca. Quedan
+        el nombre de la institución de demostración (`uniq`) en datos y en algunas pruebas, y en la documentación.
     Después: índices en la base, restricciones únicas (número de legajo, un legajo activo por persona, sección por
     legajo) y revisar la cadena de hashes de la auditoría (no verificado aún).
-    Ninguna decisión tomada (aceptación directa, módulos desactivables, requerimientos por correo) vuelve innecesarios
-    (a)–(e). El «composer audit» con 9 avisos del informe es del `vendor/` desactualizado del compañero: en main está
+    (a)–(e) quedaron corregidos el 06/12/2026. El «composer audit» con 9 avisos del informe es del `vendor/` desactualizado del compañero: en main está
     limpio.
 
 ## Hoja de ruta del sistema institucional (por definir, analizado el 13/10/2026)
@@ -312,7 +315,8 @@ migraciones y verificación. Respaldos (17/10/2026): uno por institución, copia
   ConfiguracionBloqueoTest e InstitutionSettingsTest.
 - configuracion.modulos sigue siendo explícito: el comodín '*' solo no lo da. Desde el 17/10/2026, el rol
   ADMIN lo nombra junto a '*' (config/permisos.php): el administrador de cada institución configura sus
-  funcionalidades, con motivo y auditoría. El rol configuracion_modulos queda para otra persona que no sea ADMIN.
+  funcionalidades, con motivo y auditoría. El rol aparte configuracion_modulos se quitó el 06/12/2026: solo el ADMIN
+  configura (delegarlo depende del pendiente 29).
 - Un usuario sin ningún permiso no puede iniciar sesión (AuthController.php:31).
 - La base real tiene 68 tablas; escalafon_drawdb_55.sql está desactualizado.
 - asistente_legajo aún no existe en la base (pendiente de confirmar con el cliente).
