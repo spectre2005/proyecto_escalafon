@@ -25,7 +25,7 @@ class EquipoAccesoTest extends TestCase
     public function test_only_the_institution_administrator_can_manage_the_team(): void
     {
         $this->getJson(self::URL)->assertUnauthorized();
-        foreach (['asistente_legajo', 'suplente_legajo', 'configuracion_modulos'] as $codigo) {
+        foreach (['asistente_legajo', 'suplente_legajo'] as $codigo) {
             $this->actuarComo(codigo: $codigo);
             $this->getJson(self::URL)->assertForbidden();
             $this->getJson(self::URL.'/personas?q=persona')->assertForbidden();

@@ -34,10 +34,12 @@ class ConfiguracionPuntajeTest extends TestCase
     /** @var array<string, int> Siguiente folio por persona. */
     private array $folios = [];
 
-    /** Persona con el rol explícito de configuración (no tiene ningún otro permiso). */
+    /** Persona con solo el permiso explícito de configuración (rol solo de prueba, sin ningún otro permiso). */
     private function configurador(): Usuario
     {
-        return $this->actuarComo(null, 'configuracion_modulos');
+        config(['permisos.roles.solo_configuracion' => ['configuracion.modulos']]);
+
+        return $this->actuarComo(null, 'solo_configuracion');
     }
 
     private function cambiar(bool $activa, string $motivo = 'Decisión institucional'): TestResponse

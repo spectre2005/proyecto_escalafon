@@ -45,8 +45,9 @@ class InstitutionSettingsTest extends TestCase
 
     public function test_configuracion_modulos_alone_cannot_save_settings(): void
     {
-        // Configurar funcionalidades no da acceso a la identidad institucional.
-        $this->actuarComo(null, 'configuracion_modulos');
+        // Configurar funcionalidades no da acceso a la identidad institucional (rol solo de prueba).
+        config(['permisos.roles.solo_configuracion' => ['configuracion.modulos']]);
+        $this->actuarComo(null, 'solo_configuracion');
         $snapshot = $this->getJson('/api/v1/institucion')->assertOk()->json();
         $this->putJson('/api/v1/institucion', $snapshot['data'], ['If-Match' => $snapshot['version']])->assertForbidden();
         $this->assertDatabaseCount('institution_settings', 0);

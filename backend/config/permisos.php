@@ -63,14 +63,9 @@ return [
     'roles' => [
         'autoservicio_legajo' => [],
         // El administrador de cada institución (jefe de la ORH) también configura sus funcionalidades
-        // (decisión del 17/10/2026). Cada cambio exige motivo y queda auditado.
+        // (decisión del 17/10/2026). Cada cambio exige motivo y queda auditado. Solo el ADMIN configura: el rol
+        // aparte configuracion_modulos se quitó el 06/12/2026 (ya no se usaba).
         'ADMIN' => ['*', 'configuracion.modulos', 'equipo.gestionar'],
-
-        // Rol adicional para que otra persona, sin ser ADMIN, cambie la configuración de funcionalidades. No
-        // existe en la base ni en los seeders: se asigna expresamente.
-        'configuracion_modulos' => [
-            'configuracion.modulos',
-        ],
 
         // Perfiles fijos del equipo institucional; se crean al otorgar su primer acceso.
         'asistente_legajo' => [

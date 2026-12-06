@@ -39,7 +39,7 @@ Fuentes de aprobación citadas:
 - [APROBADO] En el alcance inicial no se asume que cada trabajador tenga cuenta. Persona registrada ≠ cuenta de acceso («depuración»). Esto no garantiza que nunca vaya a existir un portal.
 - [PENDIENTE UNIVERSIDAD] El personal de apoyo del administrador no está confirmado. No se diseñan roles definitivos.
 - [PROPUESTA] La cuenta del administrador de la plataforma vive fuera de la base de la institución; las cuentas institucionales, dentro. Depende del modelo de aislamiento (sección 7).
-- [APROBADO 17/10/2026] Activa y desactiva el administrador de cada institución (rol ADMIN), con motivo obligatorio y auditoría. Otra persona puede hacerlo si recibe el rol `configuracion_modulos` (sección 8).
+- [APROBADO 17/10/2026] Activa y desactiva el administrador de cada institución (rol ADMIN), con motivo obligatorio y auditoría. Solo el ADMIN: el rol aparte `configuracion_modulos` se quitó el 06/12/2026 (sección 8). Delegarlo a otra persona depende de los accesos delegados (pendiente 29 de ESTADO_PROYECTO.md).
 
 ## 2. Dimensiones de la configuración
 
@@ -198,7 +198,7 @@ Ese mismo día la confirmó y amplió «alcance de registro»:
 - [APROBADO] `configuracion.modulos` es un permiso explícito, fuera del comodín `'*'` («depuración»). Un rol que solo tenga `'*'` no lo recibe.
 - [VERIFICADO 08/10/2026] Hoy `Usuario::permisos()` solo reconoce `'*'` o listas de permisos por rol, y no hay asignación por usuario. Para dejar `configuracion.modulos` fuera de `'*'` hay que cambiar esa lógica.
 - [VERIFICADO 17/10/2026] Mecanismo implementado: opción (a), categoría "asignación explícita" (`config/permisos.php`, `explicitos`) más el rol adicional `configuracion_modulos`. Un rol puede combinar el comodín con explícitos: `['*', 'configuracion.modulos']`.
-- [APROBADO 17/10/2026] El rol **ADMIN incluye explícitamente** `configuracion.modulos` (`'ADMIN' => ['*', 'configuracion.modulos']`): el administrador de cada institución (jefe de la ORH) configura sus funcionalidades, también el primero que crea el aprovisionamiento. Cada cambio exige motivo y queda auditado. El rol `configuracion_modulos` queda para otra persona que no sea ADMIN.
+- [APROBADO 17/10/2026] El rol **ADMIN incluye explícitamente** `configuracion.modulos` (`'ADMIN' => ['*', 'configuracion.modulos']`): el administrador de cada institución (jefe de la ORH) configura sus funcionalidades, también el primero que crea el aprovisionamiento. Cada cambio exige motivo y queda auditado. ~~El rol `configuracion_modulos` queda para otra persona que no sea ADMIN.~~ [SUPERADO 06/12/2026] Se quitó de `config/permisos.php`: no se podía asignar desde el sistema y ya no se usaba. El permiso sigue siendo explícito.
   - Antecedente [HISTÓRICO]: del 10 al 17/10/2026 el ADMIN no lo tenía; había que asignarle a mano el rol `configuracion_modulos` y ninguna institución nueva podía configurar sus funcionalidades.
 - [PENDIENTE UNIVERSIDAD] Si se exige sustento documental para cada cambio de configuración, además del motivo.
 - [VERIFICADO 08/10/2026] No existe un mecanismo seguro para crear el primer administrador en producción. `AdministradorSeeder` solo corre en `local` y `testing`.
