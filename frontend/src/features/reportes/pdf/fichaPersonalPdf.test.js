@@ -57,7 +57,7 @@ test('blank sheet ignores any supplied personal values and leaves boxes empty', 
   const output = createPersonalPdf({ blank: true, values: { nombres: 'PRIVATE_NAME_SENTINEL' } }).output()
   assert.ok(!output.includes('PRIVATE_NAME_SENTINEL'))
   assert.ok(!output.includes('No registrado'))
-  assert.ok(output.includes('FIRMA DEL PERSONAL'))
+  assert.ok(!output.includes('FIRMA'))
 })
 
 test('paginates families and long content without dropping the last record', () => {

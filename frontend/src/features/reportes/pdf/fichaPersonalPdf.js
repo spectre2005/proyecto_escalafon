@@ -37,7 +37,6 @@ export function createPersonalPdf({ values = {}, families = [], blank = false, i
       ['es_derechohabiente', 'anulado'],
       ['motivo_anulacion'],
       ['familiares'],
-      ['fecha', 'firma'],
     ]
     const remaining = new Map(fields)
     const rows = layouts.map(keys => keys.filter(key => remaining.has(key)).map(key => {
@@ -90,7 +89,6 @@ export function createPersonalPdf({ values = {}, families = [], blank = false, i
   if (blank) group('Información familiar', familyFields.filter(([key]) => !['anulado', 'motivo_anulacion'].includes(key)), {})
   else if (families.length) families.forEach((family, index) => group(`Información familiar · Familiar ${index + 1}`, familyFields, family.values))
   else group('Información familiar', [['familiares', 'Familiares registrados']], { familiares: 'Sin familiares registrados' })
-  if (blank) group('Conformidad', [['fecha', 'Fecha'], ['firma', 'Firma del personal']], {})
   footer()
   return pdf
 }

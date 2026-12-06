@@ -55,7 +55,7 @@ test('the work certificate needs supported links and states the situation given 
   assert.ok(texto.includes('ESPECIALISTA EN ESCALAFON'))
   assert.ok(texto.includes('CONTRATO-CAS-045-2021'))
   assert.ok(texto.includes('Mantiene un vinculo laboral vigente'))
-  assert.ok(texto.includes('Firma y sello del responsable'))
+  assert.ok(!texto.includes('Firma'))
 })
 
 test('the service time certificate lists each resolution and never adds them up', () => {

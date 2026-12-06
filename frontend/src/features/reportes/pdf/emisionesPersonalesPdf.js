@@ -100,17 +100,6 @@ function documentoPdf(data, institution, subject) {
     })
   }
 
-  function firma() {
-    espacio(34)
-    y += 22
-    const x = margin + width / 2
-    pdf.setDrawColor(60).setLineWidth(0.2).line(x - 38, y, x + 38, y)
-    pdf.setFont('helvetica', 'normal').setFontSize(8).setTextColor(35)
-    pdf.text('Firma y sello del responsable', x, y + 4, { align: 'center' })
-    pdf.text(branding.area, x, y + 8, { align: 'center' })
-    y += 12
-  }
-
   function identificacion() {
     const p = data.persona
     return [['Apellidos y nombres', p.nombre], [p.tipo_documento ? `N.º de ${p.tipo_documento}` : 'Documento de identidad', p.numero_documento],
@@ -118,7 +107,7 @@ function documentoPdf(data, institution, subject) {
   }
 
   nuevaPagina(true)
-  return { pdf, base, parrafo, titulo, tabla, datos, fichas, firma, identificacion, texto }
+  return { pdf, base, parrafo, titulo, tabla, datos, fichas, identificacion, texto }
 }
 
 const CAMPOS_VINCULO = [['ley', 'Régimen laboral'], ['tipo_vinculo', 'Tipo de vínculo'], ['numero_oficial', 'N.º de resolución o contrato'],
@@ -175,7 +164,7 @@ function exigirEmitible(data) {
 
 export function createConstanciaTrabajoPdf(data, institution) {
   exigirEmitible(data)
-  const { pdf, base, parrafo, titulo, datos, fichas, firma, identificacion, texto } = documentoPdf(data, institution, 'Constancia de trabajo')
+  const { pdf, base, parrafo, titulo, datos, fichas, identificacion, texto } = documentoPdf(data, institution, 'Constancia de trabajo')
   const p = data.persona
   parrafo(`${base.branding.name} hace constar que ${p.nombre}, con ${p.tipo_documento || 'documento de identidad'} N.º ${texto(p.numero_documento)}, registra en su legajo N.º ${texto(p.numero_legajo)} los vínculos laborales que se detallan, sustentados con documento de vinculación aceptado:`)
   titulo('Identificación')
@@ -185,14 +174,13 @@ export function createConstanciaTrabajoPdf(data, institution) {
   parrafo(`Situación a la fecha de emisión: ${data.situacion}`, { negrita: true })
   parrafo('Solo se consignan los vínculos sustentados con documento aceptado en el legajo. Un dato no registrado se indica como tal.', notaDiscreta)
   parrafo(NOTA_ACEPTADO, notaDiscreta)
-  firma()
   base.footer()
   return pdf
 }
 
 export function createConstanciaTiempoServiciosPdf(data, institution) {
   exigirEmitible(data)
-  const { pdf, base, parrafo, titulo, tabla, datos, firma, identificacion, texto } = documentoPdf(data, institution, 'Constancia de tiempo de servicios')
+  const { pdf, base, parrafo, titulo, tabla, datos, identificacion, texto } = documentoPdf(data, institution, 'Constancia de tiempo de servicios')
   const p = data.persona
   parrafo(`${base.branding.name} hace constar que ${p.nombre}, con ${p.tipo_documento || 'documento de identidad'} N.º ${texto(p.numero_documento)}, tiene reconocido el siguiente tiempo de servicios mediante resolución, según su legajo N.º ${texto(p.numero_legajo)}:`)
   titulo('Identificación')
@@ -201,7 +189,6 @@ export function createConstanciaTiempoServiciosPdf(data, institution) {
   tabla(COLUMNAS_TIEMPO, data.tiempos)
   parrafo('Cada fila corresponde a una resolución de reconocimiento sustentada con documento aceptado en el legajo, tal como fue registrada. Esta constancia no suma resoluciones ni calcula tiempo a partir de vínculos, licencias, suspensiones o estudios.', notaDiscreta)
   parrafo(NOTA_ACEPTADO, notaDiscreta)
-  firma()
   base.footer()
   return pdf
 }
